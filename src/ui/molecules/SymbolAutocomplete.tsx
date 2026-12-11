@@ -1,5 +1,5 @@
 'use client'
-import { useRef, useEffect, useState, useCallback, type KeyboardEvent } from 'react'
+import { useRef, useEffect, useState, useCallback, useId, type KeyboardEvent } from 'react'
 import { useAppStore } from '@/ui/providers/StoreProvider'
 import { Spinner } from '@/ui/atoms/Spinner'
 
@@ -20,19 +20,37 @@ export function SymbolAutocomplete({
   const isLoadingSearch = useAppStore((s) => s.isLoadingSearch)
   const searchError = useAppStore((s) => s.searchError)
 
+  const listboxId = useId()
   const [inputValue, setInputValue] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const resultsStaleRef = useRef(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const showDropdown = isOpen && inputValue.trim().length >= 3
+  const showListbox = showDropdown && !isLoadingSearch && !searchError && searchResults.length > 0
+  const activeOption = showListbox ? searchResults[activeIndex] : undefined
+
+  const cancelDebounce = useCallback(() => {
+    if (timerRef.current !== null) clearTimeout(timerRef.current)
+    timerRef.current = null
+  }, [])
+
+  const dismiss = useCallback(() => {
+    cancelDebounce()
+    setIsOpen(false)
+    setActiveIndex(-1)
+  }, [cancelDebounce])
 
   const handleChange = useCallback(
     (value: string) => {
       setInputValue(value)
-      setActiveIndex(-1)
-      if (timerRef.current) clearTimeout(timerRef.current)
+      resultsStaleRef.current = true
+      dismiss()
       timerRef.current = setTimeout(() => {
+        timerRef.current = null
+        resultsStaleRef.current = false
         const trimmed = value.trim().toUpperCase()
         if (trimmed.length >= 3) {
           searchSymbols(trimmed)
@@ -43,70 +61,52 @@ export function SymbolAutocomplete({
         }
       }, 400)
     },
-    [searchSymbols, clearSearchResults],
+    [searchSymbols, clearSearchResults, dismiss],
   )
 
   function handleSelect(symbol: string) {
-    if (timerRef.current) clearTimeout(timerRef.current)
+    dismiss()
     onSelect(symbol)
     clearSearchResults()
     setInputValue('')
-    setIsOpen(false)
-    setActiveIndex(-1)
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Enter') {
       e.preventDefault()
-      if (timerRef.current) clearTimeout(timerRef.current)
-      if (isOpen && activeIndex >= 0 && searchResults[activeIndex]) {
-        handleSelect(searchResults[activeIndex].symbol)
-      } else {
-        const trimmed = inputValue.trim().toUpperCase()
-        if (trimmed.length > 0) {
-          onSelect(trimmed)
-          clearSearchResults()
-          setInputValue('')
-          setIsOpen(false)
-          setActiveIndex(-1)
-        }
-      }
+      cancelDebounce()
+      const symbol = activeOption?.symbol ?? inputValue.trim().toUpperCase()
+      if (symbol) handleSelect(symbol)
       return
     }
-    if (!isOpen) return
+    if (e.key === 'Escape') {
+      dismiss()
+      return
+    }
+    if (!showListbox) return
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      setActiveIndex((i) => searchResults.length === 0 ? -1 : Math.min(i + 1, searchResults.length - 1))
+      setActiveIndex((i) => Math.min(i + 1, searchResults.length - 1))
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
-      setActiveIndex((i) => searchResults.length === 0 ? -1 : Math.max(i - 1, 0))
-    } else if (e.key === 'Escape') {
-      setIsOpen(false)
-      setActiveIndex(-1)
+      setActiveIndex((i) => i < 0 ? searchResults.length - 1 : Math.max(i - 1, 0))
     }
   }
 
-  // Outside click
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false)
-      }
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) dismiss()
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+  }, [dismiss])
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current)
+      cancelDebounce()
       clearSearchResults()
     }
-  }, [clearSearchResults])
-
-  const showDropdown =
-    isOpen && inputValue.trim().length >= 3
+  }, [cancelDebounce, clearSearchResults])
 
   return (
     <div ref={containerRef} className="relative">
@@ -121,7 +121,14 @@ export function SymbolAutocomplete({
           value={inputValue}
           onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          onFocus={() => { if (inputValue.trim().length >= 3) setIsOpen(true) }}
+          onFocus={() => { if (inputValue.trim().length >= 3 && !resultsStaleRef.current) setIsOpen(true) }}
+          onBlur={dismiss}
+          role="combobox"
+          aria-label="Search symbol"
+          aria-autocomplete="list"
+          aria-expanded={showListbox}
+          aria-controls={showListbox ? listboxId : undefined}
+          aria-activedescendant={activeOption ? `${listboxId}-option-${activeIndex}` : undefined}
           placeholder={placeholder}
           className="w-full rounded-lg bg-gray-800 border border-gray-700 pl-9 pr-9 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
         />
@@ -141,28 +148,30 @@ export function SymbolAutocomplete({
           )}
 
           {searchError && !isLoadingSearch && (
-            <div className="px-4 py-3 text-red-400 text-sm">{searchError}</div>
+            <div role="alert" className="px-4 py-3 text-red-400 text-sm">{searchError}</div>
           )}
 
           {!isLoadingSearch && !searchError && searchResults.length === 0 && (
             <div className="px-4 py-3 text-gray-500 text-sm">No results found</div>
           )}
 
-          {!isLoadingSearch && !searchError && searchResults.length > 0 && (
-            <ul role="listbox">
+          {showListbox && (
+            <ul role="listbox" id={listboxId}>
               {searchResults.map((result, idx) => (
                 <li
                   key={result.symbol}
                   role="option"
+                  id={`${listboxId}-option-${idx}`}
                   aria-selected={idx === activeIndex}
                   className={`px-4 py-3 cursor-pointer flex flex-col gap-0.5 transition-colors ${
                     idx === activeIndex ? 'bg-gray-700' : 'hover:bg-gray-800'
                   }`}
-                  onMouseDown={() => handleSelect(result.symbol)}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => handleSelect(result.symbol)}
                   onMouseEnter={() => setActiveIndex(idx)}
                 >
                   <span className="font-bold text-gray-100 text-sm">{result.symbol}</span>
-                  <span className="text-gray-400 text-xs truncate">{result.description}</span>
+                  <span className="text-gray-400 text-xs truncate"><span>{result.description}</span> · <span>{result.type}</span></span>
                 </li>
               ))}
             </ul>
