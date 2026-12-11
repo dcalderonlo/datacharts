@@ -73,6 +73,7 @@ export const createMarketSlice: StateCreator<MarketSlice> = (set, get) => ({
         signal: controller.signal,
       })
       const json = await res.json()
+      if (get().searchAbortController !== controller) return
       if (!res.ok) throw new Error(json.error)
       const results: SymbolSearchResult[] = json.data
       // Update cache with FIFO eviction (max 20; hits do not refresh recency)
@@ -85,6 +86,7 @@ export const createMarketSlice: StateCreator<MarketSlice> = (set, get) => ({
       nextCache.set(normalizedQuery, results)
       set({ searchResults: results, isLoadingSearch: false, searchAbortController: null, searchCache: nextCache })
     } catch (e) {
+      if (get().searchAbortController !== controller) return
       if (e instanceof Error && e.name === 'AbortError') {
         set({ isLoadingSearch: false, searchAbortController: null })
         return
