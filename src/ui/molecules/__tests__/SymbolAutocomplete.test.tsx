@@ -66,6 +66,70 @@ describe('SymbolAutocomplete', () => {
     expect(store.searchSymbols).toHaveBeenCalledWith('AAPL')
   })
 
+  it('reschedules a cancelled search on refocus without resetting it on repeated focus', () => {
+    const { input, onSelect } = setup()
+    fireEvent.focus(input)
+    change(input, ' aapl ')
+    advance(200)
+    fireEvent.blur(input)
+    advance(400)
+    expect(store.searchSymbols).not.toHaveBeenCalled()
+    expect(input).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.focus(input)
+    advance(200)
+    fireEvent.focus(input)
+    advance(199)
+    expect(store.searchSymbols).not.toHaveBeenCalled()
+    advance(1)
+    expect(store.searchSymbols).toHaveBeenCalledExactlyOnceWith('AAPL')
+    advance(400)
+    expect(store.searchSymbols).toHaveBeenCalledTimes(1)
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('restarts an escaped pending search only on intentional ArrowDown', () => {
+    store.searchResults = results
+    const { input, onSelect } = setup()
+    fireEvent.focus(input)
+    change(input, ' aapl ')
+    advance(200)
+    fireEvent.keyDown(input, { key: 'Escape' })
+    advance(400)
+    expect(input).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(store.searchSymbols).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    expect(input).not.toHaveAttribute('aria-activedescendant')
+    expect(onSelect).not.toHaveBeenCalled()
+    advance(399)
+    expect(store.searchSymbols).not.toHaveBeenCalled()
+    advance(1)
+    expect(store.searchSymbols).toHaveBeenCalledExactlyOnceWith('AAPL')
+    expect(input).not.toHaveAttribute('aria-activedescendant')
+    expect(onSelect).not.toHaveBeenCalled()
+    advance(400)
+    expect(store.searchSymbols).toHaveBeenCalledTimes(1)
+  })
+
+  it('reopens completed results immediately on refocus without searching again', () => {
+    store.searchResults = results
+    const { input } = setup()
+    fireEvent.focus(input)
+    open(input)
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    expect(store.searchSymbols).toHaveBeenCalledExactlyOnceWith('AAP')
+    fireEvent.blur(input)
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+
+    fireEvent.focus(input)
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    expect(input).toHaveAttribute('aria-expanded', 'true')
+    advance(400)
+    expect(store.searchSymbols).toHaveBeenCalledTimes(1)
+  })
+
   it('does not search for fewer than three trimmed characters', () => {
     const { input } = setup()
     change(input, ' ab ')
