@@ -43,26 +43,36 @@ export function SymbolAutocomplete({
     setActiveIndex(-1)
   }, [cancelDebounce])
 
+  const scheduleSearch = useCallback((value: string) => {
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null
+      resultsStaleRef.current = false
+      const trimmed = value.trim().toUpperCase()
+      if (trimmed.length >= 3) {
+        searchSymbols(trimmed)
+        setIsOpen(true)
+      } else {
+        clearSearchResults()
+        setIsOpen(false)
+      }
+    }, 400)
+  }, [searchSymbols, clearSearchResults])
+
   const handleChange = useCallback(
     (value: string) => {
       setInputValue(value)
       resultsStaleRef.current = true
       dismiss()
-      timerRef.current = setTimeout(() => {
-        timerRef.current = null
-        resultsStaleRef.current = false
-        const trimmed = value.trim().toUpperCase()
-        if (trimmed.length >= 3) {
-          searchSymbols(trimmed)
-          setIsOpen(true)
-        } else {
-          clearSearchResults()
-          setIsOpen(false)
-        }
-      }, 400)
+      scheduleSearch(value)
     },
-    [searchSymbols, clearSearchResults, dismiss],
+    [dismiss, scheduleSearch],
   )
+
+  function recoverSearch() {
+    if (inputValue.trim().length >= 3 && resultsStaleRef.current && timerRef.current === null) {
+      scheduleSearch(inputValue)
+    }
+  }
 
   function handleSelect(symbol: string) {
     dismiss()
@@ -83,6 +93,7 @@ export function SymbolAutocomplete({
       dismiss()
       return
     }
+    if (e.key === 'ArrowDown' && !isOpen) recoverSearch()
     if (!showListbox) return
     if (e.key === 'ArrowDown') {
       e.preventDefault()
@@ -121,7 +132,10 @@ export function SymbolAutocomplete({
           value={inputValue}
           onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          onFocus={() => { if (inputValue.trim().length >= 3 && !resultsStaleRef.current) setIsOpen(true) }}
+          onFocus={() => {
+            if (inputValue.trim().length >= 3 && !resultsStaleRef.current) setIsOpen(true)
+            else recoverSearch()
+          }}
           onBlur={dismiss}
           role="combobox"
           aria-label="Search symbol"
