@@ -1,0 +1,56 @@
+name: Vercel access diagnostic
+
+"on":
+  pull_request:
+    types: [opened]
+    branches: [main]
+    paths: [.github/workflows/vercel-access-diagnostic.yml]
+
+permissions: {}
+
+jobs:
+  project-access:
+    if: >-
+      github.repository == 'dcalderonlo/datacharts' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'chore/vercel-access-diagnostic' &&
+      github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Read Vercel project status without deploying
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          python3 -I - <<'PY'
+          import os
+          from http.client import HTTPSConnection, HTTPException
+          from urllib.parse import quote, urlencode
+
+          token = os.environ.get('VERCEL_TOKEN', '').strip()
+          org = os.environ.get('VERCEL_ORG_ID', '').strip()
+          project = os.environ.get('VERCEL_PROJECT_ID', '').strip()
+          if not (token and org and project):
+              print('No HTTP request: required configuration is missing.')
+              raise SystemExit(2)
+
+          path = '/v9/projects/' + quote(project, safe='')
+          if org.startswith('team_'):
+              path += '?' + urlencode({'teamId': org})
+
+          connection = HTTPSConnection('api.vercel.com', timeout=15)
+          try:
+              connection.request('GET', path, headers={'Authorization': 'Bearer ' + token})
+              status = connection.getresponse().status
+          except (OSError, HTTPException, ValueError):
+              print('No HTTP response: request failed.')
+              raise SystemExit(1)
+          finally:
+              connection.close()
+
+          print(f'HTTP {status}')
+          raise SystemExit(0 if status == 200 else 1)
+          PY
