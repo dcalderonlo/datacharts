@@ -110,13 +110,13 @@ Merges to `main` additionally: **Docker build → push to GHCR → Trivy image s
 
 ## Local setup
 
-**Prerequisites:** Node.js 20+, Docker
+**Prerequisites:** Node.js 26.15.1 (Lithium LTS) and Docker. Use the version in `.node-version` locally; CI reads that file and the Docker image pins the same release. The official Node.js distribution includes npm.
 
 ```bash
-# 1. Clone and install
+# 1. Clone and install from the npm lockfile
 git clone https://github.com/dcalderonlo/datacharts.git
 cd datacharts
-npm install
+npm ci
 
 # 2. Environment variables
 cp .env.local.example .env.local
@@ -124,11 +124,21 @@ cp .env.local.example .env.local
 
 # 3. Start database and run migrations
 docker compose up db -d
-npx prisma migrate dev
+npm exec -- prisma migrate dev
 
 # 4. Run
 npm run dev
 ```
+
+**No npm on your PATH?** If you already have pnpm, run npm temporarily without installing it globally:
+
+```bash
+pnpm dlx --package=npm@11.20.0 npm ci
+pnpm dlx --package=npm@11.20.0 npm exec -- prisma migrate dev
+pnpm dlx --package=npm@11.20.0 npm run dev
+```
+
+Use the same wrapper for other npm commands, such as `npm test`. Do not install project dependencies with pnpm: `package-lock.json` is the only lockfile used by CI and Docker.
 
 ### Environment variables
 

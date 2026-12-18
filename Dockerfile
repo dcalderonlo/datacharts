@@ -1,11 +1,13 @@
-FROM node:20-alpine AS deps
+FROM node:26.15.1-alpine AS base
+
+FROM base AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
 COPY prisma.config.ts ./
 RUN npm ci --omit=dev
 
-FROM node:20-alpine AS builder
+FROM base AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
@@ -16,7 +18,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN npx prisma generate
 RUN npm run build
 
-FROM node:20-alpine AS runner
+FROM base AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
