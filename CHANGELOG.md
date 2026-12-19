@@ -1,5 +1,40 @@
 # Changelog
 
+## [1.7.0](https://github.com/dcalderonlo/datacharts/compare/v1.6.1...v1.7.0) (2026-12-19)
+
+
+### Features
+
+* **api:** add GET /api/market/search route with Zod validation and 30s cache ([9a30f5e](https://github.com/dcalderonlo/datacharts/commit/9a30f5ee1cba14952d047951dbacf74f26f50b47))
+* **domain:** add SymbolSearchResult entity and searchSymbols port ([bf2966b](https://github.com/dcalderonlo/datacharts/commit/bf2966bc98c6d0a51bd341ef89fb3dd942b41843))
+* **infra:** implement Finnhub symbol search client, mapper, and adapter ([13736d1](https://github.com/dcalderonlo/datacharts/commit/13736d1798729b41d5911a57d76fd0491c2b2a75))
+* **search:** add mock guard to symbol search API route ([249c0b3](https://github.com/dcalderonlo/datacharts/commit/249c0b3c72fd3b2ae5d9dcb161fde2797f7f395d))
+* **store:** add symbol search state and actions to market slice ([0c0da75](https://github.com/dcalderonlo/datacharts/commit/0c0da75b76141ccf43ed317e5e06f3cc6d1b2a1e))
+* **symbol-lookup:** find companies by name ([cd599b2](https://github.com/dcalderonlo/datacharts/commit/cd599b2957310b4e6c47ad9e7d17cecc02facb3d))
+* **symbol-lookup:** find companies by name ([#72](https://github.com/dcalderonlo/datacharts/issues/72)) ([cd599b2](https://github.com/dcalderonlo/datacharts/commit/cd599b2957310b4e6c47ad9e7d17cecc02facb3d))
+* **symbol-lookup:** integrate company lookup with main ([9d111ce](https://github.com/dcalderonlo/datacharts/commit/9d111cee7c6c3a215abcc204c109085535c6993e))
+* **ui:** add SymbolAutocomplete molecule with debounce and keyboard nav ([62aca7c](https://github.com/dcalderonlo/datacharts/commit/62aca7c79fb9fc1f68c9bd793204bfa056d7bad3))
+* **ui:** wire SymbolAutocomplete into QuotePanel and LandingSearch ([7fda488](https://github.com/dcalderonlo/datacharts/commit/7fda48860a932580b28fca541f4c92e3e531738f))
+
+
+### Bug Fixes
+
+* **ci:** use preinstalled Chromium for E2E tests ([ff2523d](https://github.com/dcalderonlo/datacharts/commit/ff2523d83856515dfa6cee8576aa5a45f88c4a13))
+* **deps:** remediate critical production advisories ([bd8f5ab](https://github.com/dcalderonlo/datacharts/commit/bd8f5abce1c01af2b724e3bc23c6774324b41260))
+* **deps:** remediate critical production dependency advisories ([7865627](https://github.com/dcalderonlo/datacharts/commit/7865627854d61d0e477d409fd0b5a01d0a24f57b))
+* **deps:** resolve remaining production advisories ([eca834c](https://github.com/dcalderonlo/datacharts/commit/eca834c4805fd19ce026f31feea6e3f34620a4ef))
+* **deps:** resolve remaining production dependency advisories ([4214bbb](https://github.com/dcalderonlo/datacharts/commit/4214bbbd89dad3d1d8dddef06e02a7f495455b42))
+* **search:** expose accessible symbol autocomplete ([c124edd](https://github.com/dcalderonlo/datacharts/commit/c124edd46c725a761c3eedc1bc0f02128d6181ab))
+* **search:** ignore obsolete symbol lookup completions ([e582cf5](https://github.com/dcalderonlo/datacharts/commit/e582cf5a67568eff13be91ec5e85aaafbff74d57))
+* **search:** make the symbol combobox accessible ([f85d605](https://github.com/dcalderonlo/datacharts/commit/f85d6056e231122cce5f21b994289b38e5687687))
+* **search:** mount the store for anonymous lookup ([cd6216f](https://github.com/dcalderonlo/datacharts/commit/cd6216fb479b6b9ebce2d5ea98c4ab73c529c736))
+* **search:** resume a cancelled autocomplete search ([025fac1](https://github.com/dcalderonlo/datacharts/commit/025fac1c0d8fba23dda46dcdd069efe09d17217c))
+* **search:** resume cancelled autocomplete on reentry ([57bc603](https://github.com/dcalderonlo/datacharts/commit/57bc603e972d5ffaa06f2a6ac3ffaddc69724482))
+* **store:** immutable cache update and reset loading state on AbortError ([14cea55](https://github.com/dcalderonlo/datacharts/commit/14cea55e16a9f2bd4e5fa0cc0aa928e30d04cfb8))
+* **ui:** clear debounce timer on select and Enter to prevent stale search ([a91b065](https://github.com/dcalderonlo/datacharts/commit/a91b06500b532c23f88ad7ca255a1d5fc593e4eb))
+* **ui:** fix React import, cleanup deps, and stale loading state on cache hit ([bd23dd1](https://github.com/dcalderonlo/datacharts/commit/bd23dd14c9a03e25f0ceb277255407cb13700d08))
+* **ui:** normalize query, fix Enter free-submit, ArrowUp on empty list, abort on clear ([979b28f](https://github.com/dcalderonlo/datacharts/commit/979b28f87177bb75c5636951808d2a242f56d00e))
+
 ## [1.6.1](https://github.com/dcalderonlo/datacharts/compare/v1.6.0...v1.6.1) (2026-05-14)
 
 
