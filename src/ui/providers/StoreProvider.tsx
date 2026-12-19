@@ -11,14 +11,14 @@ function PushRegistrar() {
   return null
 }
 
-export function StoreProvider({ children }: { children: ReactNode }) {
+export function StoreProvider({ children, enablePushNotifications = true }: { children: ReactNode; enablePushNotifications?: boolean }) {
   const storeRef = useRef<StoreType | null>(null)
   if (storeRef.current == null) storeRef.current = createStore()
   // eslint-disable-next-line react-hooks/refs -- storeRef.current is guaranteed non-null after lazy-init above; this is the recommended SSR-safe Zustand pattern
   const store = storeRef.current
   return (
     <StoreContext.Provider value={store}>
-      <PushRegistrar />
+      {enablePushNotifications && <PushRegistrar />}
       {children}
     </StoreContext.Provider>
   )

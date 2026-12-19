@@ -1,5 +1,6 @@
 import { PublicNavBar } from '@/ui/organisms/PublicNavBar'
 import { LandingSearch } from '@/ui/organisms/LandingSearch'
+import { StoreProvider } from '@/ui/providers/StoreProvider'
 
 const PREVIEW_INDICES = [
   { name: 'S&P 500', value: '5,248.94', change: '+0.35%', positive: true },
@@ -20,7 +21,9 @@ export default function RootPage() {
         </p>
 
         {/* Anonymous search */}
-        <LandingSearch />
+        <StoreProvider enablePushNotifications={false}>
+          <LandingSearch />
+        </StoreProvider>
 
         <div className="mt-10 flex justify-center gap-4">
           <a
